@@ -1,0 +1,4 @@
+audio_id,audio_path,transcript,language_type,contains_slang,noise_level,duration_sec,sample_rate
+ML_001,one.wav,എനിക്ക് ഒരു appointment വേണം,mixed,no,,,
+ML_002,two.wav,നാളെ 10 മണിക്ക് വരാം,ml,no,,,
+ML_003,three.wav,നാളെ appointment കിട്ടോ,mixed,yes,,,
