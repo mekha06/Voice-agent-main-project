@@ -1,6 +1,5 @@
 import unittest
 import wave
-import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
@@ -40,7 +39,6 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(result["counts_errors_reference"]["norm_wer"], [2, 11])
         self.assertEqual(result["details"][0]["norm_cer"], 0)
 
-    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg missing")
     def test_audio(self):
         with wave.open(str(self.root / "raw_audio/a.wav"), "wb") as f:
             f.setparams((2, 2, 8000, 0, "NONE", ""))

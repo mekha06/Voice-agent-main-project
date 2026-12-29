@@ -1,5 +1,6 @@
 import unittest
 from agent.evaluation import score, normalize
+from evaluation.normalization import BasicNormalizer, NormalizerConfig
 
 
 class Malayalam(unittest.TestCase):
@@ -32,3 +33,24 @@ class Malayalam(unittest.TestCase):
         d = self.compare("കി", "ക")
         self.assertEqual(d["raw_cer"], 0.5)
         self.assertEqual(d["raw_ger"], 1)
+
+
+class BasicNormalizerTests(unittest.TestCase):
+    def test_case_edge_punctuation_whitespace_and_nfc(self):
+        normalizer = BasicNormalizer()
+        self.assertEqual(normalizer.normalize("  Appointment   വേണം.  "), "appointment വേണം")
+        self.assertEqual(normalizer.normalize("é"), normalizer.normalize("e\u0301"))
+
+    def test_numbers_joiners_and_interior_punctuation_are_preserved(self):
+        normalizer = BasicNormalizer()
+        self.assertEqual(normalizer.normalize("10:15 1,000 .5 1.5"), "10:15 1,000 .5 1.5")
+        self.assertEqual(normalizer.normalize("ന്\u200d"), "ന്\u200d")
+
+    def test_punctuation_policy_is_configurable(self):
+        preserve = BasicNormalizer(NormalizerConfig(punctuation_policy="preserve"))
+        remove = BasicNormalizer(NormalizerConfig(punctuation_policy="remove"))
+        self.assertEqual(preserve.normalize("Hello!"), "hello!")
+        self.assertEqual(remove.normalize("Hello! 10.5 10."), "hello 10.5 10.")
+
+    def test_empty_punctuation_only_normalizes_to_empty(self):
+        self.assertEqual(BasicNormalizer().normalize("..."), "")

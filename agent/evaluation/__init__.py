@@ -1,3 +1,4 @@
+from evaluation.evaluator import _metric_result
 from ..dataset import read_csv
 from .metrics import distance, units
 from .normalization import basic, normalize, relaxed, digit_tokens, RULES, NUMBERS
@@ -18,18 +19,19 @@ def score(rows, predictions):
             a, b = transform(ref), transform(hyp)
             if not a.strip():
                 raise ValueError(f"{key} has no usable reference")
-            for unit, x, y in units(a, b):
+            for unit in ("wer", "cer", "ger"):
                 name = f"{prefix}_{unit}"
-                errors = distance(x, y)
+                metric = _metric_result(unit, a, b, "preserve")
+                errors = metric["total_errors"]
                 totals[name][0] += errors
-                totals[name][1] += len(x)
-                result[name] = errors / len(x)
+                totals[name][1] += metric["reference_count"]
+                result[name] = errors / metric["reference_count"]
             if prefix == "norm":
                 result.update(normalized_reference=a, normalized_prediction=b,
                               digit_review=digit_tokens(a) != digit_tokens(b))
         result["surface_digit_change"] = digit_tokens(basic(ref)) != digit_tokens(basic(hyp))
         details.append(result)
-    return {"normalization_version": "1.0", "variants": RULES, "numbers": NUMBERS, "clips": len(rows), "rates": {k: e/n for k, (e,n) in totals.items()},
+    return {"normalization_version": "1.1-legacy", "variants": RULES, "numbers": NUMBERS, "clips": len(rows), "rates": {k: e/n for k, (e,n) in totals.items()},
             "counts_errors_reference": totals, "details": details}
 
 

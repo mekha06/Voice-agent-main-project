@@ -1,0 +1,27 @@
+{
+  "version": "2b.2-transliteration-proposal",
+  "categories": [
+    "digits",
+    "chillu",
+    "transliteration",
+    "spacing",
+    "spelling",
+    "numbers"
+  ],
+  "approved": [
+    "transliteration-1e6511f905d9",
+    "transliteration-14136e8134e9",
+    "transliteration-c9bf278d9c9a",
+    "transliteration-a13256bfc3af",
+    "transliteration-d2875c2e4ad3",
+    "transliteration-42b14c437c2b",
+    "transliteration-8f9b6265502f",
+    "transliteration-a6200d4e5c86",
+    "transliteration-a12b3aaa3e62",
+    "transliteration-81c19e234c62",
+    "transliteration-a1a27a079478",
+    "transliteration-4b92797d4ad8",
+    "transliteration-b3b2a1a1c13e",
+    "transliteration-1160b9069bd6"
+  ]
+}

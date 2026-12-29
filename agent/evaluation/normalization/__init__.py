@@ -1,6 +1,5 @@
 """Apply identical, whole-token rules to reference and hypothesis."""
 import json
-import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "resources"
@@ -10,10 +9,11 @@ DIGITS = str.maketrans("൦൧൨൩൪൫൬൭൮൯", "0123456789")
 CHILLUS = {base + "്\u200d": letter for base, letter in zip("ണനരലളക", "ൺൻർൽൾൿ")}
 
 
+from evaluation.linguistic import BASIC
+
+
 def basic(text):
-    text = unicodedata.normalize("NFC", text).casefold()
-    return " ".join(word for token in text.split()
-                    if (word := token.strip('.,!?।“”"')))
+    return BASIC.normalize(text)
 
 
 def normalize(text, *, relaxed=False):

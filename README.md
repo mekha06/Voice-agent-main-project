@@ -1,52 +1,86 @@
-# Malayalam–English voice agent • Sprint 1
+# Malayalam–English Voice Agent: Phase 1 data pipeline
 
-Start with a reproducible offline speech benchmark. See [Architecture](ARCHITECTURE.md) for the full build plan. No patient data, audio, weights or credentials are included.
+This repository currently covers dataset inspection, validation, reproducible sampling, WAV preprocessing, statistics, and an existing offline text scorer. It does not start model training, STT benchmarking, LLM integration, or telephony work.
 
-## Windows and VS Code
+## Dataset layout
 
-Install Python 3.11 and the VS Code Python extension. Extract the ZIP, open the folder containing this README, and use a PowerShell terminal there. No activation or execution policy change is needed.
+```text
+data/
+  custom/
+    raw_audio/              # original files; preserved
+    processed_audio/        # generated mono 16 kHz PCM16 WAV
+    metadata.csv            # original custom manifest
+    processed_metadata.csv  # generated conversion manifest
+  openslr_63/
+    raw/female/             # original OpenSLR WAV files
+    processed_audio/        # generated sample conversions
+    line_index_female.tsv   # original two-column TSV, unchanged
+    metadata.csv            # generated UTF-8 manifest
+    sample_100.csv          # deterministic evaluation subset
+    processed_metadata.csv
+    LICENSE                 # supplied CC BY-SA 4.0 license, preserved
+  augmented/                # reserved; no augmentation in Phase 1
+scripts/                    # dataset pipeline commands
+agent/                      # existing scorer and optional STT adapter
+app/                        # future voice-agent module boundaries
+evaluation/                 # evaluation architecture notes
+reports/                    # generated private reports and plots
+tests/                      # automated tests
+```
 
-    py -3.11 -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe -m unittest -v
-    .\.venv\Scripts\python.exe -m agent score --data examples --predictions examples/predictions.csv
+`data/` and `reports/` are ignored by Git because they contain recordings, transcripts, and dataset-derived artifacts. Keep the OpenSLR attribution and license with any redistributed material.
 
-The fictional demo should show 36.36% raw WER, 18.18% normalized WER and ML_002 for review. The audio test skips until FFmpeg is on PATH.
+## Setup (Windows PowerShell)
 
-## Connect your recordings
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-Copy your original CSV to data/metadata.csv (UTF-8, comma separated). Keep a backup. See examples/metadata.csv. Required columns are audio_id (unique text), audio_path (unique filename or relative path inside data/raw_audio), transcript (verbatim human reference). Other columns are allowed. No speaker ID required. Put the corresponding recordings in data/raw_audio/. Keep the original filenames. If your headers differ, adapt the reader before changing the originals.
+The pipeline reads WAV files using Python, NumPy, and SciPy. FFmpeg is optional and is not required for Phase 1 preprocessing. Matplotlib is used for plots. The existing CPU STT adapter has its separate `requirements-stt.txt`; model downloads and benchmarking are outside this phase.
 
-    .\.venv\Scripts\python.exe -m agent metadata
-    .\.venv\Scripts\python.exe -m agent check
+## Reproduce Phase 1
 
-The first command checks the table. The second checks file presence and size. Resolve every reported issue. Install FFmpeg if missing with the following command and restart VS Code.
+Run each command from the repository root:
 
-    winget install --id Gyan.FFmpeg -e
+```powershell
+# Parse the actual two-column, headerless OpenSLR TSV and inspect WAV metadata
+.\.venv\Scripts\python.exe -m scripts.prepare_openslr
 
-    ffmpeg -version
-    .\.venv\Scripts\python.exe -m agent prepare
+# Independently validate both datasets and write per-recording reports
+.\.venv\Scripts\python.exe -m scripts.validate_dataset
 
-Inspect reports/<run>/manifest.json and listen to a few generated files in audio/. Verify IDs, duration, complete speech and reference alignment. Every run gets a fresh folder. Preparation leaves the sources untouched. Benchmark reconverts its selection to avoid stale audio.
+# Create a deterministic, speaker and duration stratified OpenSLR subset
+.\.venv\Scripts\python.exe -m scripts.sample_dataset --size 100 --seed 42
 
-## First local STT experiment
+# Convert all available custom pairs and the selected OpenSLR sample
+.\.venv\Scripts\python.exe -m scripts.preprocess_audio
 
-    .\.venv\Scripts\python.exe -m pip install -r requirements-stt.txt
-    .\.venv\Scripts\python.exe -m agent benchmark --model base
+# Summaries and PNG visualizations
+.\.venv\Scripts\python.exe -m scripts.dataset_statistics
 
-The first run needs internet for weights. Audio inference runs locally on CPU in INT8. The first five rows are a smoke test. Inspect predictions.csv as text in VS Code and report.json. Only after review, run the full set.
+# Automated tests
+.\.venv\Scripts\python.exe -m unittest -v
+```
 
-    .\.venv\Scripts\python.exe -m agent benchmark --model base --all
-    .\.venv\Scripts\python.exe -m agent benchmark --model small --all
+To choose another OpenSLR sample size, run sampling with `--size N`, then preprocessing with `--sample-size N`. The custom dataset is processed in full when its audio exists and its manifest row can be read; missing or failed files are logged and listed in `reports/preprocessing_failures.csv`. No original audio or transcript is changed. Existing valid processed files are reused.
 
-Use tiny if memory is limited. Language is forced to Malayalam for this baseline. Evaluate automatic language detection separately before drawing conclusions on English-only clips. To score another recognizer, export audio_id,prediction with exactly one row per metadata ID and run
+## Existing evaluation
 
-    .\.venv\Scripts\python.exe -m agent score --predictions predictions.csv
+There is no `evaluate.py` in this checkout. The current implementation is in `agent/evaluation/`, with raw/basic/normalized/relaxed WER, CER and grapheme error rate, and can be run on the fictional examples using:
 
-Only use blank predictions for genuine silence. A failed benchmark stops and may leave partial files. Require report.json for a completed benchmark. Never count a partial run as a full comparison.
+```powershell
+.\.venv\Scripts\python.exe -m agent score --data examples --predictions examples/predictions.csv
+```
 
-## Interpreting report.json
+See [evaluation/ARCHITECTURE.md](evaluation/ARCHITECTURE.md) for current gaps and the proposed next-phase metrics. Evaluation normalization remains separate from any future production slang correction.
 
-Rates are fractions. Sum edit counts and divide by total reference units. WER uses whitespace words. CER includes spaces and counts Unicode code points, so Malayalam combining marks can contribute several errors. GER uses Unicode grapheme clusters including spaces. See [Normalization](NORMALIZATION.md) for the four scoring modes. RTF is total inference seconds divided by audio seconds, excluding conversion and model loading.
+## Phase 2A transcript evaluation
 
-Keep data, reports and secrets private. Git ignores these paths. Avoid sharing raw recordings or reports with identifiers. Use only consented material. No clinical use.
+The reusable transcript-only evaluator is available under `evaluation/`. Run its synthetic cases and create the private hashed reference manifest with:
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.synthetic
+```
+
+This uses no recognition model and does not change Phase 1 data.

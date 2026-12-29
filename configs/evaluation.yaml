@@ -1,0 +1,21 @@
+metric_version: "2a.1"
+
+metrics:
+  word_error_rate: "(substitutions + deletions + insertions) / reference_word_count"
+  character_error_rate: "(substitutions + deletions + insertions) / reference_code_point_count"
+  grapheme_error_rate: "(substitutions + deletions + insertions) / reference_grapheme_count"
+  tokenization_policy: unicode_whitespace_split
+  raw_whitespace_policy: preserve
+  grapheme_segmentation: unicode_extended_grapheme_clusters_regex_X
+  grapheme_regex_version: "2026.5.9"
+  alignment_tie_break: exact_match_then_substitution_then_deletion_then_insertion
+
+normalization:
+  unicode_form: NFC
+  casefold: true
+  whitespace_policy: collapse
+  punctuation_policy: strip_edge
+
+empty_reference_policy: undefined
+dataset_grouping:
+  policy: separate

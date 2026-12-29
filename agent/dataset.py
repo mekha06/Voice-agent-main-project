@@ -1,6 +1,4 @@
 import csv
-import subprocess
-import wave
 from pathlib import Path, PureWindowsPath
 
 
@@ -29,6 +27,8 @@ def read_csv(path, required):
 
 
 def validate(data, files=True):
+    if not (data / "metadata.csv").is_file() and (data / "custom" / "metadata.csv").is_file():
+        data = data / "custom"
     rows = read_csv(data / "metadata.csv", "audio_id audio_path transcript")
     names, errors = set(), []
     root = (data / "raw_audio").resolve()
@@ -56,13 +56,9 @@ def validate(data, files=True):
 
 def prepare(rows, folder):
     folder.mkdir(parents=True, exist_ok=False)
+    from scripts.preprocess_audio import convert
     for i, row in enumerate(rows, 1):
         target = folder / f"{i:04}.wav"
-        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n",
-                        "-i", str(row["_source"]), "-vn", "-ac", "1", "-ar", "16000",
-                        "-c:a", "pcm_s16le", str(target)], check=True)
-        with wave.open(str(target)) as wav:
-            if wav.getparams()[:3] != (1, 2, 16000) or not wav.getnframes():
-                raise ValueError(f"Invalid conversion for {row['audio_id']}")
-            row["_duration"] = wav.getnframes() / 16000
-            row["_wav"] = target
+        info = convert(row["_source"], target)
+        row["_duration"] = info["duration_sec"]
+        row["_wav"] = target
